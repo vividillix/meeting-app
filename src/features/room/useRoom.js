@@ -7,6 +7,7 @@ import { ensureUser } from "../../lib/auth";
 import { sendKakaoShare } from "../../lib/kakao";
 import { buildKakaoTemplate } from "../../services/kakaoShare";
 import * as roomService from "../../services/roomService";
+import { recordRecentRoom } from "../../utils/recentRooms";
 
 /**
  * 휴대폰·태블릿에서만 기기 공유창을 씀.
@@ -264,6 +265,12 @@ export function useRoom() {
       });
     }
   };
+
+  // 첫 화면 "내 약속"에 보이도록 이 기기에서 들어간 방으로 기억
+  const roomTitle = room?.title;
+  useEffect(() => {
+    if (myName && roomTitle) recordRecentRoom(roomId, roomTitle);
+  }, [roomId, roomTitle, myName]);
 
   // reason: 확정 직후 공유창에서 누를 때 실시간으로 바뀐 최신 방 정보로 카드를 만들기 위함
   const latestRoomRef = useRef(room);
