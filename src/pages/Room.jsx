@@ -13,6 +13,7 @@ import { useRoom } from "../features/room/useRoom";
 import { isKakaoShareEnabled, preloadKakao } from "../lib/kakao";
 import { buildShareLink, roundLabel } from "../services/roomService";
 import { buildAvatarColors } from "../utils/avatar";
+import { activeQuickPick, QUICK_PICKS, quickPickDates } from "../utils/quickPick";
 import { downloadIcs, googleCalendarUrl } from "../utils/calendarExport";
 import { formatMonthDay, formatWeekday } from "../utils/date";
 
@@ -347,6 +348,43 @@ function FooterActions({ editing, hasVoted, dirty, saving, selectedCount, onSave
   );
 }
 
+// reason: 폰은 길게 눌러야 드래그가 시작돼서 안내 문구를 다르게 보여 줌
+const IS_TOUCH =
+  typeof window !== "undefined" && Boolean(window.matchMedia?.("(pointer: coarse)").matches);
+
+/** 전체 · 주말만 · 평일만 · 전체 해제 */
+function QuickPicks({ dates, selected, onPick }) {
+  const active = activeQuickPick(dates, selected);
+  // reason: 결과가 비거나 "전체"와 같은 버튼은 숨김 (예: 기간이 평일뿐이면 주말만·평일만 없음)
+  const options = QUICK_PICKS.filter(({ key }) => {
+    if (key !== "weekend" && key !== "weekday") return true;
+    const picked = quickPickDates(dates, key);
+    return picked.length > 0 && picked.length < dates.length;
+  });
+
+  return (
+    <div className="quick-picks">
+      <div className="quick-picks__row">
+        {options.map(({ key, label }) => (
+          <button
+            key={key}
+            type="button"
+            className={`pill-btn ${active === key ? "pill-btn--on" : ""}`}
+            aria-pressed={active === key}
+            disabled={key === "none" && selected.length === 0}
+            onClick={() => onPick(quickPickDates(dates, key))}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="quick-picks__hint">
+        {IS_TOUCH ? "날짜를 길게 누른 채로 끌면 여러 날을 한 번에 골라요" : "날짜를 누른 채로 끌면 여러 날을 한 번에 골라요"}
+      </p>
+    </div>
+  );
+}
+
 const ANNOUNCE_MESSAGE = "카톡방에 새 투표를 알려주세요.";
 
 export default function Room() {
@@ -371,6 +409,7 @@ export default function Room() {
     participants,
     voteSummary,
     toggleDate,
+    setSelection,
     submitVote,
     kickUser,
     leaveRoom,
@@ -554,6 +593,8 @@ export default function Room() {
           </span>
         </div>
 
+        {editing && <QuickPicks dates={dates} selected={selected} onPick={setSelection} />}
+
         <VoteCalendar
           dates={dates}
           total={total}
@@ -562,6 +603,8 @@ export default function Room() {
           finalDate={finalDate}
           countFor={(date) => availableFor(date).length}
           onToggle={handleDatePress}
+          selectable={editing}
+          onSelect={setSelection}
         />
 
         <DateDetail date={detailDate} participants={participants} availableFor={availableFor} />
