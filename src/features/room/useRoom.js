@@ -128,6 +128,12 @@ export function useRoom() {
     );
   };
 
+  // 여러 날을 한 번에 바꿈 (전체·주말만·평일만, 드래그)
+  const setSelection = (dates) => {
+    if (!editing) return;
+    setPendingSelected(dates.filter((d) => roomDates.includes(d)));
+  };
+
   const submitVote = async () => {
     if (saving || !myName) return;
 
@@ -346,6 +352,7 @@ export function useRoom() {
     participants,
     voteSummary,
     toggleDate,
+    setSelection,
     submitVote,
     kickUser,
     leaveRoom,
