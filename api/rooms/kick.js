@@ -4,6 +4,7 @@ import { adminDb } from "../_lib/firebaseAdmin.js";
 import { createHandler, toFirestorePatch } from "../_lib/handler.js";
 import { DELETE, planKick } from "../_lib/roomPlans.js";
 import { prepareRoom, roomRefs } from "../_lib/rooms.js";
+import { kakaoUidsOf, removeUserRooms } from "../_lib/userRooms.js";
 
 const MERGE = { merge: true };
 
@@ -23,6 +24,7 @@ export default createHandler(async ({ uid, body }) => {
 
     tx.set(roomRef, toFirestorePatch(patch), MERGE);
     tx.set(secretRef, toFirestorePatch({ members: { [target]: DELETE } }), MERGE);
+    removeUserRooms(tx, kakaoUidsOf(room, target), roomId);
   });
 
   return {};

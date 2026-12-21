@@ -17,6 +17,9 @@ const STATUS_BY_CODE = {
   [ROOM_ERRORS.ROOM_ID_CONFLICT]: 503,
   [ROOM_ERRORS.ROOM_CLOSED]: 409,
   [ROOM_ERRORS.ROOM_NOT_CLOSED]: 409,
+  [ROOM_ERRORS.KAKAO_MEMBER]: 409,
+  [ROOM_ERRORS.KAKAO_LOGIN_FAILED]: 400,
+  [ROOM_ERRORS.KAKAO_NOT_CONFIGURED]: 503,
 };
 
 async function verifyUser(req) {
@@ -33,7 +36,29 @@ async function verifyUser(req) {
   }
 }
 
-function parseBody(req) {
+/** 로그인 토큰이 있으면 확인한 계정 정보, 없거나 틀리면 null (로그인 전에도 부르는 API용) */
+export async function readOptionalUser(req) {
+  const match = (req.headers?.authorization || "").match(/^Bearer (.+)$/);
+  if (!match) return null;
+  try {
+    return await adminAuth.verifyIdToken(match[1]);
+  } catch {
+    return null;
+  }
+}
+
+/** 에러를 { code, message } JSON 응답으로 */
+export function sendError(res, error) {
+  const status = STATUS_BY_CODE[error?.code];
+  if (status) {
+    return res.status(status).json({ code: error.code, message: error.message });
+  }
+
+  console.error("[api] unexpected error", error);
+  return res.status(500).json({ code: "INTERNAL", message: "서버 오류가 발생했어요" });
+}
+
+export function parseBody(req) {
   if (req.body && typeof req.body === "object") return req.body;
   if (typeof req.body === "string" && req.body) {
     try {
@@ -75,13 +100,7 @@ export function createHandler(action) {
       const result = await action({ uid, body });
       return res.status(200).json(result ?? {});
     } catch (error) {
-      const status = STATUS_BY_CODE[error?.code];
-      if (status) {
-        return res.status(status).json({ code: error.code, message: error.message });
-      }
-
-      console.error("[api] unexpected error", error);
-      return res.status(500).json({ code: "INTERNAL", message: "서버 오류가 발생했어요" });
+      return sendError(res, error);
     }
   };
 }

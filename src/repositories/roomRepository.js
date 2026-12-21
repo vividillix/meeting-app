@@ -62,3 +62,13 @@ export function subscribeRoom(roomId, onData, onMissing, onError) {
 export async function setVoteDates(roomId, nickname, dates) {
   await updateDoc(roomRef(roomId), new FieldPath("round", "votes", nickname, "dates"), dates);
 }
+
+/** 카카오 로그인 사용자의 "내 약속" 방 ID 목록 (서버가 관리하는 users/{uid}) */
+export async function fetchUserRoomIds(uid) {
+  const snap = await getDoc(doc(db, "users", uid));
+  if (!snap.exists()) return [];
+  const rooms = snap.data().rooms || {};
+  return Object.entries(rooms)
+    .sort(([, a], [, b]) => (b?.addedAt?.toMillis?.() ?? 0) - (a?.addedAt?.toMillis?.() ?? 0))
+    .map(([roomId]) => roomId);
+}

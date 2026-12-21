@@ -89,7 +89,15 @@ export default function devApi() {
 
         try {
           const body = await readJsonBody(req);
-          const result = await runApiFile(file, { method: req.method, headers: req.headers, body });
+          // reason: Vercel처럼 주소 뒤 ?a=b 값을 req.query로 넘겨줌 (카카오 로그인 시작 주소에서 씀)
+          const query = Object.fromEntries(new URL(req.url, "http://localhost").searchParams);
+          const result = await runApiFile(file, {
+            method: req.method,
+            headers: req.headers,
+            body,
+            url: req.url,
+            query,
+          });
           send(result.statusCode, result.headers, result.body);
         } catch (error) {
           server.config.logger.error(`[dev-api] ${req.url} 실행 실패\n${error?.stack || error}`);

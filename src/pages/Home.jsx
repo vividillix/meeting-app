@@ -1,13 +1,46 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useFeedback } from "../components/feedback/feedbackContext";
 import HowToSheet from "../components/HowToSheet";
+import KakaoLoginButton from "../components/KakaoLoginButton";
 import { ROUTES } from "../constants/routes";
+import { useAuthUser } from "../features/auth/useAuthUser";
 import { useRecentRooms } from "../features/room/useRecentRooms";
+import { logout } from "../lib/auth";
+import { isKakaoShareEnabled } from "../lib/kakao";
 import { parseRoomInput } from "../utils/recentRooms";
 
 function AppMark() {
   return <img className="home-top__mark" src="/favicon.svg" alt="" width="34" height="34" />;
+}
+
+/** 카카오 로그인 상태 / 로그인 권유 */
+function AccountCard({ isKakao, onLogout }) {
+  if (isKakao) {
+    return (
+      <div className="account-card">
+        <div className="account-card__row">
+          <span>
+            <b>카카오로 로그인됨</b> · 어느 기기에서든 내 약속이 보여요
+          </span>
+          <button type="button" className="pill-btn" onClick={onLogout}>
+            로그아웃
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isKakaoShareEnabled()) return null;
+
+  return (
+    <div className="account-card">
+      <p className="account-card__row">
+        카카오로 로그인하면 폰을 바꾸거나 PC에서 열어도 내 약속이 그대로 보여요
+      </p>
+      <KakaoLoginButton size="sm" label="카카오로 로그인" returnTo="/" />
+    </div>
+  );
 }
 
 function RecentRooms({ loading, rooms, onOpen }) {
@@ -43,7 +76,8 @@ function RecentRooms({ loading, rooms, onOpen }) {
 export default function Home() {
   const nav = useNavigate();
   const { toast } = useFeedback();
-  const { loading, rooms } = useRecentRooms();
+  const { user, isKakao } = useAuthUser();
+  const { loading, rooms } = useRecentRooms(user, isKakao);
   const [input, setInput] = useState("");
   const [showHowTo, setShowHowTo] = useState(false);
 
@@ -86,9 +120,18 @@ export default function Home() {
           <h2 id="recent-title" className="home-section__title">
             내 약속
           </h2>
-          <span className="home-section__sub">이 기기에서 들어간 방</span>
+          <span className="home-section__sub">
+            {isKakao ? "카카오 계정에 저장된 방" : "이 기기에서 들어간 방"}
+          </span>
         </div>
         <RecentRooms loading={loading} rooms={rooms} onOpen={(id) => nav(ROUTES.join(id))} />
+        <AccountCard
+          isKakao={isKakao}
+          onLogout={async () => {
+            await logout();
+            toast("로그아웃했어요");
+          }}
+        />
       </section>
 
       <section className="card home-join">
@@ -113,6 +156,10 @@ export default function Home() {
           </button>
         </div>
       </section>
+
+      <footer className="home-footer">
+        <Link to={ROUTES.PRIVACY}>개인정보 처리방침</Link>
+      </footer>
 
       {showHowTo && <HowToSheet onClose={() => setShowHowTo(false)} />}
     </div>

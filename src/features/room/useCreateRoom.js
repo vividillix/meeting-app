@@ -4,6 +4,8 @@ import { useFeedback } from "../../components/feedback/feedbackContext";
 import { ROUTES } from "../../constants/routes";
 import { getRoomErrorMessage } from "../../constants/roomErrors";
 import * as roomService from "../../services/roomService";
+import { savedKakaoNickname } from "../auth/kakaoLogin";
+import { useAuthUser } from "../auth/useAuthUser";
 
 export function useCreateRoom() {
   const nav = useNavigate();
@@ -12,9 +14,12 @@ export function useCreateRoom() {
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [maxPeople, setMaxPeople] = useState(2);
-  const [name, setName] = useState("");
+  // null = 아직 안 건드림 → 카카오 로그인 상태면 카카오 닉네임을 기본값으로 보여 줌
+  const [nameInput, setName] = useState(null);
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const { isKakao } = useAuthUser();
+  const name = nameInput ?? (isKakao ? savedKakaoNickname() : "");
 
   const submit = async (overrides = {}) => {
     if (loading) return;
@@ -28,6 +33,7 @@ export function useCreateRoom() {
         maxPeople: overrides.maxPeople ?? maxPeople,
         name,
         password,
+        kakao: isKakao,
       });
       // reason: 서버가 만든 사람을 방장으로 등록하고 이 브라우저와 연결해 둠 → 바로 방으로
       nav(ROUTES.room(roomId));
@@ -55,5 +61,6 @@ export function useCreateRoom() {
     setPassword,
     loading,
     submit,
+    isKakao,
   };
 }

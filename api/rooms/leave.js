@@ -4,6 +4,7 @@ import { adminDb } from "../_lib/firebaseAdmin.js";
 import { createHandler, toFirestorePatch } from "../_lib/handler.js";
 import { DELETE, planLeave } from "../_lib/roomPlans.js";
 import { prepareRoom, roomRefs } from "../_lib/rooms.js";
+import { kakaoUidsOf, removeUserRooms } from "../_lib/userRooms.js";
 
 const MERGE = { merge: true };
 
@@ -23,11 +24,14 @@ export default createHandler(async ({ uid, body }) => {
     if (plan.deleteRoom) {
       tx.delete(roomRef);
       tx.delete(secretRef);
+      // 방이 사라지므로 모든 카카오 참가자의 "내 약속"에서 뺌
+      removeUserRooms(tx, kakaoUidsOf(room), roomId);
       return true;
     }
 
     tx.set(roomRef, toFirestorePatch(plan.patch), MERGE);
     tx.set(secretRef, toFirestorePatch({ members: { [plan.name]: DELETE } }), MERGE);
+    removeUserRooms(tx, kakaoUidsOf(room, plan.name), roomId);
     return false;
   });
 

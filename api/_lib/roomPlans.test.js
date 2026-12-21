@@ -11,6 +11,7 @@ import {
   failureState,
   generateRoomId,
   isLocked,
+  kakaoUidsOf,
   planFinalize,
   planJoinNew,
   planKick,
@@ -301,5 +302,28 @@ describe("toRoundShape (예전 구조 변환)", () => {
     expect(r.votes).toBeUndefined();
     expect(r.dates).toBeUndefined();
     expect(toRoundShape(r)).toBe(r); // 이미 회차 구조면 그대로
+  });
+});
+
+describe("카카오 참가자", () => {
+  it("카카오로 만든 방·입장한 참가자는 kakao 표시가 붙음", () => {
+    const made = buildNewRoom({ title: "t", start: "2026-10-01", end: "2026-10-02", maxPeople: 3, name: "솔지", uid: "kakao:1", kakao: true, now: NOW });
+    expect(made.members).toEqual({ 솔지: { joinedAt: NOW, kakao: true } });
+    expect(made.memberUids).toEqual({ "kakao:1": "솔지" });
+
+    const patch = planJoinNew({ room: room(), name: "c", uid: "kakao:2", kakao: true, now: NOW });
+    expect(patch.members).toEqual({ c: { joinedAt: NOW, kakao: true } });
+  });
+
+  it("이미 이 방에 참가 중인 계정은 새 닉네임으로 또 들어올 수 없음", () => {
+    expectCode(() => planJoinNew({ room: room(), name: "c", uid: "uHost", now: NOW }), ROOM_ERRORS.VALIDATION);
+  });
+
+  it("카카오 계정만 골라냄 (닉네임별)", () => {
+    const r = room();
+    r.memberUids = { ...r.memberUids, "kakao:1": "host", "kakao:2": "a.b" };
+    expect(kakaoUidsOf(r)).toEqual(["kakao:1", "kakao:2"]);
+    expect(kakaoUidsOf(r, "a.b")).toEqual(["kakao:2"]);
+    expect(kakaoUidsOf(r, "nobody")).toEqual([]);
   });
 });

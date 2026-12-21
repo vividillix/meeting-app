@@ -106,11 +106,18 @@ export function getMemberName(room, uid) {
 
 /* ---------- 입력 검사 ---------- */
 
-export function validateCredentials(name, password) {
+/**
+ * 닉네임·비밀번호 검사. requirePassword가 false면(카카오 로그인 참가자) 비밀번호 없이 통과하고 cleanPw는 null
+ */
+export function validateCredentials(name, password, { requirePassword = true } = {}) {
   const cleanName = typeof name === "string" ? name.trim() : "";
   const cleanPw = typeof password === "string" ? password.trim() : "";
 
-  if (!cleanName || !cleanPw) {
+  if (!requirePassword && !cleanName) {
+    throwRoomError(ROOM_ERRORS.VALIDATION, "닉네임을 입력해 주세요");
+  }
+
+  if (requirePassword && (!cleanName || !cleanPw)) {
     throwRoomError(ROOM_ERRORS.VALIDATION, "닉네임과 비밀번호를 입력해 주세요");
   }
 
@@ -133,7 +140,7 @@ export function validateCredentials(name, password) {
     throwRoomError(ROOM_ERRORS.VALIDATION, "사용할 수 없는 닉네임이에요");
   }
 
-  return { cleanName, cleanPw };
+  return { cleanName, cleanPw: requirePassword ? cleanPw : null };
 }
 
 export function validateDateRange(start, end) {
