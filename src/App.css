@@ -1638,3 +1638,97 @@ button.cal-cell:active {
     animation: none;
   }
 }
+
+/* ============ 카카오 로그인 (2026-12) ============ */
+.btn--sm {
+  min-height: 2.75rem;
+  font-size: 0.9375rem;
+}
+
+.btn--kakao svg {
+  flex: none;
+}
+
+.login-or {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.25rem 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.login-or::before,
+.login-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--color-line);
+}
+
+.kakao-note {
+  font-size: 0.78125rem;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+  text-align: center;
+  word-break: keep-all;
+}
+
+.account-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin-top: 0.75rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.account-card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  word-break: keep-all;
+}
+
+.account-card__row b {
+  color: var(--color-ink);
+}
+
+.home-footer {
+  margin-top: 0.75rem;
+  text-align: center;
+  font-size: 0.75rem;
+}
+
+.home-footer a {
+  color: var(--color-text-muted);
+}
+
+.privacy__body h2 {
+  margin: 1.25rem 0 0.375rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.privacy__body p,
+.privacy__body li {
+  font-size: 0.84375rem;
+  line-height: 1.65;
+  color: var(--color-text);
+  word-break: keep-all;
+}
+
+.privacy__body ul {
+  margin: 0;
+  padding-left: 1.125rem;
+}
+
+.privacy__date {
+  margin-top: 1.25rem;
+  color: var(--color-text-muted) !important;
+}

@@ -85,6 +85,25 @@ scripts/             예전 데이터 이전 스크립트
 > JavaScript 키는 브라우저에 그대로 보이는 공개용 키라 숨길 필요는 없어요. 대신 3번 도메인 등록으로 다른 사이트에서 못 쓰게 막혀요.
 > 카드 이미지는 `public/share/` 의 고정 이미지라서, 배포 전 로컬 테스트에서는 이미지가 비어 보일 수 있어요.
 
+## 카카오 로그인 — 1회 설정
+
+닉네임·비밀번호 방식은 그대로 있고, 카카오 로그인은 추가 기능이에요.
+카카오로 로그인하면 비밀번호 없이 들어가고, 어느 기기에서든 같은 사람으로 알아보며 "내 약속"이 서버에 저장돼요.
+
+1. Kakao Developers → 앱 → **[카카오 로그인] → [일반]**: 사용 설정 ON
+2. **[앱] → [플랫폼 키] → [REST API 키]**
+   - 리다이렉트 URI: `https://meeting-app-orpin.vercel.app/auth/kakao`, `http://localhost:5173/auth/kakao`
+   - REST API 키와 클라이언트 시크릿 복사
+3. **[카카오 로그인] → [동의항목]**: 닉네임만 필수 동의
+4. 키 넣기 (`VITE_` 없이 — 서버에서만 씀, 클라이언트 시크릿은 절대 공유 금지)
+   - `.env.local`: `KAKAO_REST_API_KEY=…`, `KAKAO_CLIENT_SECRET=…`
+   - Vercel 환경변수에도 같은 이름으로 추가 → 다시 배포
+5. **보안 규칙 다시 게시** — `firestore.rules`에 `users/{uid}`(내 약속 목록, 본인만 읽기)가 추가됨
+6. `src/pages/Privacy.jsx`의 "문의" 칸에 연락처 적기
+
+> 로그인 처리: `api/auth/start`(카카오 로그인 화면으로 이동) → `/auth/kakao`(돌아오는 화면) → `api/auth/kakao`(카카오 확인 후 Firebase 로그인 토큰 발급, 계정 ID `kakao:<회원번호>`)
+> 로그인 전에 이 기기에서 들어가 있던 방은 같은 닉네임으로 카카오 계정에 자동 연결돼요.
+
 ## 방 자동 삭제 (Firestore TTL) — 1회 설정
 
 방과 비밀번호 문서에는 `expireAt`(삭제 예정 시각)이 저장돼요.

@@ -9,6 +9,7 @@ import {
   ROOM_RETENTION_MONTHS,
 } from "../../src/constants/limits.js";
 import { ROOM_ERRORS, throwRoomError } from "../../src/constants/roomErrors.js";
+import { isKakaoUid } from "../../src/shared/account.js";
 import {
   assertCanJoinAsNew,
   getMemberName,
@@ -23,6 +24,13 @@ import {
 import { addMonths, endOfDayKst, generateDates } from "../../src/utils/date.js";
 
 export const DELETE = Symbol("DELETE");
+
+/** 방에 연결된 카카오 계정들. name을 주면 그 닉네임에 연결된 것만 ("내 약속" 목록 정리용) */
+export function kakaoUidsOf(room, name) {
+  return Object.entries(room?.memberUids || {})
+    .filter(([uid, memberName]) => isKakaoUid(uid) && (name === undefined || memberName === name))
+    .map(([uid]) => uid);
+}
 
 // 헷갈리는 글자(0/o, 1/l/i)를 뺀 소문자+숫자 10자리 ≈ 31^10 ≈ 8×10^14가지
 const ROOM_ID_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz";
@@ -44,13 +52,18 @@ export function expireAtFor(dateStr) {
   return endOfDayKst(addMonths(dateStr, ROOM_RETENTION_MONTHS));
 }
 
-export function buildNewRoom({ title, start, end, maxPeople, name, uid, now = new Date() }) {
+// kakao: 카카오 로그인 참가자 표시 → 비밀번호가 없으므로 닉네임 로그인 대신 카카오 로그인 안내에 씀
+function memberEntry(now, kakao) {
+  return kakao ? { joinedAt: now, kakao: true } : { joinedAt: now };
+}
+
+export function buildNewRoom({ title, start, end, maxPeople, name, uid, kakao = false, now = new Date() }) {
   return {
     title,
     maxPeople,
     hostId: name,
     memberUids: { [uid]: name },
-    members: { [name]: { joinedAt: now } },
+    members: { [name]: memberEntry(now, kakao) },
     round: {
       no: 1,
       title: null,
@@ -69,12 +82,18 @@ export function newSecretEntry(hash) {
 
 // reason: 중복 여부는 참가자 명단(members) 기준. 강퇴·나가기 때 비밀번호도 같이 지우므로
 // 명단에 없는 이름의 비밀번호 정보는 새 가입 시 덮어써도 됨
-export function planJoinNew({ room, name, uid, now = new Date() }) {
+export function planJoinNew({ room, name, uid, kakao = false, now = new Date() }) {
   assertCanJoinAsNew(room, name);
+
+  // reason: 카카오 계정은 어느 기기에서나 같아서, 이미 참가 중인데 새 닉네임으로 또 들어오는 걸 막음
+  const already = getMemberName(room, uid);
+  if (already) {
+    throwRoomError(ROOM_ERRORS.VALIDATION, `이미 '${already}'(으)로 참가 중이에요`);
+  }
 
   // 회차 중간에 들어와도 그 회차부터 바로 투표할 수 있게 투표 칸을 만들어 둠
   const patch = {
-    members: { [name]: { joinedAt: now } },
+    members: { [name]: memberEntry(now, kakao) },
     round: { votes: { [name]: { dates: [] } } },
     memberUids: { [uid]: name },
   };

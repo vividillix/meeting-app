@@ -25,9 +25,10 @@ import { generateDates, isValidDateStr } from "../utils/date";
 export { finalDateOf, getMemberName, isClosed, memberNames, roundDates, roundLabel, roundVotes };
 
 // 입력값은 여기서 먼저 검사해 빠르게 안내하고, 서버가 같은 규칙으로 다시 확인함
-export async function createRoom({ title, start, end, maxPeople, name, password }) {
+// kakao: 카카오 로그인 상태면 비밀번호 없이 만듦
+export async function createRoom({ title, start, end, maxPeople, name, password, kakao = false }) {
   const cleanTitle = validateRoomInput({ title, start, end, maxPeople });
-  const { cleanName, cleanPw } = validateCredentials(name, password);
+  const { cleanName, cleanPw } = validateCredentials(name, password, { requirePassword: !kakao });
 
   const { roomId } = await callApi("rooms/create", {
     title: cleanTitle,
@@ -59,12 +60,19 @@ export async function getRoomForJoin(roomId) {
  * room(이미 불러온 방 정보)이 있으면 흔한 실패는 서버에 묻기 전에 안내.
  * 비밀번호 확인과 최종 판단은 서버가 함.
  */
-export async function joinRoom({ roomId, mode, name, password, room }) {
-  const { cleanName, cleanPw } = validateCredentials(name, password);
+// kakao: 카카오 로그인 상태의 신규 입장은 비밀번호 없이. 기존 참가자 연결은 비밀번호 필요
+export async function joinRoom({ roomId, mode, name, password, room, kakao = false }) {
+  const requirePassword = mode === "existing" || !kakao;
+  const { cleanName, cleanPw } = validateCredentials(name, password, { requirePassword });
 
   if (room) {
     if (mode === "existing" && !hasMember(room, cleanName)) {
       throwRoomError(ROOM_ERRORS.USER_NOT_FOUND);
+    }
+
+    // 카카오로 들어간 참가자는 비밀번호가 없음 → 닉네임 로그인 대신 카카오 로그인 안내
+    if (mode === "existing" && !kakao && room.members?.[cleanName]?.kakao) {
+      throwRoomError(ROOM_ERRORS.KAKAO_MEMBER);
     }
 
     if (mode !== "existing") {

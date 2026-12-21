@@ -7,6 +7,12 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // 카카오 로그인 사용자의 "내 약속" 목록: 본인 것만 읽기, 쓰기는 서버만
+    match /users/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
     match /rooms/{roomId} {
       // 방 ID(링크)를 아는 로그인 사용자만 그 방 하나를 읽음. 목록 조회는 차단
       allow get: if request.auth != null;

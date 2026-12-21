@@ -1,10 +1,12 @@
 import { useNavigate } from "react-router-dom";
 import DateRangeFields from "../components/form/DateRangeFields";
 import MaxPeopleStepper from "../components/form/MaxPeopleStepper";
+import KakaoLoginButton from "../components/KakaoLoginButton";
 import SecretInput from "../components/SecretInput";
 import { NICKNAME_MAX_LENGTH, TITLE_MAX_LENGTH } from "../constants/app";
 import { ROUTES } from "../constants/routes";
 import { useCreateRoom } from "../features/room/useCreateRoom";
+import { isKakaoShareEnabled } from "../lib/kakao";
 
 export default function Create() {
   const nav = useNavigate();
@@ -23,6 +25,7 @@ export default function Create() {
     setPassword,
     loading,
     submit,
+    isKakao,
   } = useCreateRoom();
 
   return (
@@ -37,6 +40,13 @@ export default function Create() {
           <p className="topbar__meta">날짜 범위를 정하고 링크를 공유하면 끝이에요</p>
         </div>
       </header>
+
+      {!isKakao && isKakaoShareEnabled() && (
+        <section className="card form">
+          <KakaoLoginButton size="sm" label="카카오로 로그인하고 비밀번호 없이 만들기" returnTo={ROUTES.CREATE} />
+          <p className="kakao-note">로그인하면 다른 기기에서도 이 방에 바로 들어가요</p>
+        </section>
+      )}
 
       <section className="card form">
         <div className="field">
@@ -70,7 +80,9 @@ export default function Create() {
         <div>
           <h2 className="card__title">방장 정보</h2>
           <p className="field__hint" style={{ marginTop: "0.25rem" }}>
-            방에 다시 들어올 때 쓸 닉네임과 비밀번호예요
+            {isKakao
+              ? "카카오 계정으로 만들어요. 방에서 쓸 닉네임만 정해 주세요"
+              : "방에 다시 들어올 때 쓸 닉네임과 비밀번호예요"}
           </p>
         </div>
 
@@ -84,14 +96,16 @@ export default function Create() {
           disabled={loading}
         />
 
-        <SecretInput
-          className="input"
-          placeholder="비밀번호"
-          aria-label="비밀번호"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          disabled={loading}
-        />
+        {!isKakao && (
+          <SecretInput
+            className="input"
+            placeholder="비밀번호"
+            aria-label="비밀번호"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            disabled={loading}
+          />
+        )}
       </section>
 
       <button type="button" className="btn btn--lg" onClick={() => submit()} disabled={loading}>

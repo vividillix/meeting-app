@@ -12,6 +12,9 @@ export const ROOM_ERRORS = {
   UNAUTHENTICATED: "UNAUTHENTICATED",
   ROOM_CLOSED: "ROOM_CLOSED",
   ROOM_NOT_CLOSED: "ROOM_NOT_CLOSED",
+  KAKAO_MEMBER: "KAKAO_MEMBER",
+  KAKAO_LOGIN_FAILED: "KAKAO_LOGIN_FAILED",
+  KAKAO_NOT_CONFIGURED: "KAKAO_NOT_CONFIGURED",
 };
 
 export const ROOM_ERROR_MESSAGES = {
@@ -29,6 +32,9 @@ export const ROOM_ERROR_MESSAGES = {
   [ROOM_ERRORS.UNAUTHENTICATED]: "접속 정보가 만료됐어요. 새로고침해 주세요",
   [ROOM_ERRORS.ROOM_CLOSED]: "이미 날짜가 확정된 약속이에요",
   [ROOM_ERRORS.ROOM_NOT_CLOSED]: "아직 확정되지 않은 약속이에요",
+  [ROOM_ERRORS.KAKAO_MEMBER]: "카카오로 들어간 참가자예요. 카카오로 로그인해 주세요",
+  [ROOM_ERRORS.KAKAO_LOGIN_FAILED]: "카카오 로그인에 실패했어요. 다시 시도해 주세요",
+  [ROOM_ERRORS.KAKAO_NOT_CONFIGURED]: "카카오 로그인이 아직 준비되지 않았어요",
 };
 
 export function throwRoomError(code, message = ROOM_ERROR_MESSAGES[code]) {

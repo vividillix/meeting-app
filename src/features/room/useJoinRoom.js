@@ -3,7 +3,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useFeedback } from "../../components/feedback/feedbackContext";
 import { ROUTES } from "../../constants/routes";
 import { ROOM_ERRORS, getRoomErrorMessage } from "../../constants/roomErrors";
-import { ensureUser } from "../../lib/auth";
+import { ensureUser, isKakaoUser } from "../../lib/auth";
+import { savedKakaoNickname } from "../auth/kakaoLogin";
 import * as roomService from "../../services/roomService";
 
 export function useJoinRoom() {
@@ -17,6 +18,7 @@ export function useJoinRoom() {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [kakao, setKakao] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -37,6 +39,11 @@ export function useJoinRoom() {
           return;
         }
 
+        // 카카오 로그인 상태면 닉네임 칸에 카카오 닉네임을 미리 채움 (수정 가능)
+        if (isKakaoUser(user)) {
+          setKakao(true);
+          setName((prev) => prev || savedKakaoNickname());
+        }
         setRoom(data);
       } catch (error) {
         if (cancelled) return;
@@ -72,6 +79,7 @@ export function useJoinRoom() {
         name,
         password,
         room,
+        kakao,
       });
       nav(ROUTES.room(roomId));
     } catch (error) {
@@ -95,5 +103,6 @@ export function useJoinRoom() {
     setPassword,
     submitting,
     enter,
+    kakao,
   };
 }
