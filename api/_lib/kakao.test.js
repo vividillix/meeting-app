@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { authorizeUrl, callbackUrlFor, fetchKakaoUser, isValidState, parseKakaoUser } from "./kakao.js";
+import { authorizeUrl, callbackUrlFor, fetchKakaoUser, isValidState, parseKakaoUser, unlinkKakaoUser } from "./kakao.js";
 
 const config = { restKey: "rest-key", clientSecret: "secret" };
 
@@ -61,5 +61,23 @@ describe("카카오 로그인 (서버)", () => {
     await expect(
       fetchKakaoUser({ code: "C", redirectUri: "https://x.app/auth/kakao", config, fetchImpl: impl })
     ).rejects.toMatchObject({ code: "KAKAO_LOGIN_FAILED" });
+  });
+
+  it("탈퇴: Admin 키로 연결 끊기, 이미 끊긴 사용자(-101)는 성공으로 봄", async () => {
+    const { impl, calls } = fakeFetch([[true, { id: 42 }]]);
+    await unlinkKakaoUser({ kakaoId: "42", adminKey: "ADMIN", fetchImpl: impl });
+    expect(calls[0].init.headers.Authorization).toBe("KakaoAK ADMIN");
+    expect(new URLSearchParams(calls[0].init.body).get("target_id")).toBe("42");
+
+    const already = fakeFetch([[false, { code: -101, msg: "NotRegisteredUserException" }]]);
+    await expect(unlinkKakaoUser({ kakaoId: "42", adminKey: "A", fetchImpl: already.impl })).resolves.toBeUndefined();
+  });
+
+  it("탈퇴: 그 밖의 실패는 WITHDRAW_FAILED", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { impl } = fakeFetch([[false, { code: -401, msg: "wrong admin key" }]]);
+    await expect(unlinkKakaoUser({ kakaoId: "42", adminKey: "A", fetchImpl: impl })).rejects.toMatchObject({
+      code: "WITHDRAW_FAILED",
+    });
   });
 });

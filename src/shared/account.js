@@ -10,3 +10,7 @@ export function isKakaoUid(uid) {
 export function kakaoUid(kakaoId) {
   return `${KAKAO_UID_PREFIX}${kakaoId}`;
 }
+
+export function kakaoIdFromUid(uid) {
+  return isKakaoUid(uid) ? uid.slice(KAKAO_UID_PREFIX.length) : null;
+}

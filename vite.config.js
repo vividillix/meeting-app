@@ -10,6 +10,8 @@ const SERVER_ENV_KEYS = [
   // 카카오 로그인 (api/auth/*)
   "KAKAO_REST_API_KEY",
   "KAKAO_CLIENT_SECRET",
+  // 탈퇴 시 카카오 연결 끊기 (api/auth/withdraw)
+  "KAKAO_ADMIN_KEY",
 ];
 
 // https://vite.dev/config/

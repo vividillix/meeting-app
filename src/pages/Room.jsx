@@ -11,6 +11,9 @@ import { ROUTES } from "../constants/routes";
 import VoteCalendar from "../components/VoteCalendar";
 import { useRoom } from "../features/room/useRoom";
 import { isKakaoShareEnabled, preloadKakao } from "../lib/kakao";
+import KakaoLoginButton from "../components/KakaoLoginButton";
+import { startKakaoLogin } from "../features/auth/kakaoLogin";
+import { useAuthUser } from "../features/auth/useAuthUser";
 import { buildShareLink, roundLabel } from "../services/roomService";
 import { buildAvatarColors } from "../utils/avatar";
 import { activeQuickPick, QUICK_PICKS, quickPickDates } from "../utils/quickPick";
@@ -221,7 +224,37 @@ function HistoryCard({ history }) {
   );
 }
 
-function ParticipantsCard({ room, votes, participants, session, isHost, busy, kickUser, colors }) {
+/** 방장이 참가자를 눌렀을 때: 방장 넘기기 / 내보내기 */
+function MemberSheet({ name, onTransfer, onKick, onClose }) {
+  return (
+    <div className="dialog-backdrop dialog-backdrop--bottom" onClick={onClose}>
+      <div
+        className="bottom-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="member-sheet-title"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <h2 id="member-sheet-title" className="bottom-sheet__title">
+          {name} 님
+        </h2>
+        <div className="sheet-actions">
+          <button type="button" className="btn btn--ghost" onClick={onTransfer}>
+            방장 넘기기
+          </button>
+          <button type="button" className="btn btn--danger-ghost" onClick={onKick}>
+            내보내기
+          </button>
+        </div>
+        <button type="button" className="text-link" onClick={onClose}>
+          닫기
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ParticipantsCard({ room, votes, participants, session, isHost, busy, onManage, colors }) {
   const votedCount = participants.filter((name) => votes[name]?.dates?.length).length;
 
   return (
@@ -247,10 +280,10 @@ function ParticipantsCard({ room, votes, participants, session, isHost, busy, ki
               <button
                 type="button"
                 className="person__kick"
-                onClick={() => kickUser(name)}
+                onClick={() => onManage(name)}
                 disabled={busy}
               >
-                내보내기
+                관리
               </button>
             );
           } else if (!voted) {
@@ -385,6 +418,37 @@ function QuickPicks({ dates, selected, onPick }) {
   );
 }
 
+const LINK_DISMISS_KEY = "meeting-app:kakao-link-dismissed";
+
+function readDismissed() {
+  try {
+    return window.localStorage.getItem(LINK_DISMISS_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 닉네임으로 들어온 참가자에게: 카카오 계정에 연결하면 웹앱·다른 기기에서도 바로 들어옴.
+ * 연결 = 카카오 로그인 (로그인할 때 이 기기에서 들어간 방을 같은 닉네임으로 옮겨 줌)
+ */
+function KakaoLinkBanner({ returnTo, onDismiss }) {
+  return (
+    <section className="kakao-link">
+      <div className="kakao-link__text">
+        <b>카카오 계정에 연결할까요?</b>
+        <span>연결하면 홈 화면 앱·다른 기기에서도 이 방에 바로 들어와요</span>
+      </div>
+      <div className="kakao-link__actions">
+        <KakaoLoginButton size="sm" label="카카오로 연결" returnTo={returnTo} />
+        <button type="button" className="text-link" onClick={onDismiss}>
+          다음에
+        </button>
+      </div>
+    </section>
+  );
+}
+
 const ANNOUNCE_MESSAGE = "카톡방에 새 투표를 알려주세요.";
 
 export default function Room() {
@@ -412,6 +476,7 @@ export default function Room() {
     setSelection,
     submitVote,
     kickUser,
+    transferHost,
     leaveRoom,
     shareLink,
     shareKakao,
@@ -419,7 +484,11 @@ export default function Room() {
   } = useRoom();
 
   const nav = useNavigate();
-  const { confirm } = useFeedback();
+  const { confirm, toast } = useFeedback();
+  const { ready: authReady, isKakao } = useAuthUser();
+  const [linkDismissed, setLinkDismissed] = useState(readDismissed);
+  // 방장이 "관리"를 누른 참가자 닉네임 (방장 넘기기 / 내보내기 창)
+  const [managing, setManaging] = useState(null);
   const [focusDate, setFocusDate] = useState(null);
   const [showFinalize, setShowFinalize] = useState(false);
   const location = useLocation();
@@ -470,6 +539,13 @@ export default function Room() {
     });
   }, [room, location.state, location.pathname, nav, confirm, shareLink]);
 
+  // 카카오 로그인(연결)을 마치고 돌아온 경우 한 번 알려 줌
+  useEffect(() => {
+    if (!location.state?.kakaoLoggedIn) return;
+    nav(location.pathname, { replace: true, state: null });
+    toast("카카오 계정에 연결했어요. 이제 어느 기기에서든 바로 들어와요");
+  }, [location.state, location.pathname, nav, toast]);
+
   if (!room || !session) return <div className="loading">loading...</div>;
 
   const total = participants.length;
@@ -501,6 +577,28 @@ export default function Room() {
 
   const goNextRound = () => leaveTo(ROUTES.nextRound(session.id));
 
+  // 닉네임으로 들어온 사람만 카카오 연결 안내 (카카오 설정이 있을 때)
+  const canLinkKakao = isKakaoShareEnabled() && authReady && !isKakao;
+  const connectKakao = async () => {
+    if (dirty) {
+      const ok = await confirm({
+        title: "저장하지 않은 투표가 있어요",
+        message: "카카오 로그인 화면으로 가면 지금 고른 날짜가 저장되지 않아요.",
+        confirmText: "이동",
+      });
+      if (!ok) return;
+    }
+    startKakaoLogin(ROUTES.room(session.id));
+  };
+  const dismissLink = () => {
+    setLinkDismissed(true);
+    try {
+      window.localStorage.setItem(LINK_DISMISS_KEY, "1");
+    } catch {
+      // 저장 못 해도 이번에는 숨김
+    }
+  };
+
   const hostItems = closed
     ? [
         { label: "다음 회차 열기", onSelect: goNextRound },
@@ -513,6 +611,7 @@ export default function Room() {
 
   const menuItems = [
     ...(isHost ? hostItems : []),
+    ...(canLinkKakao ? [{ label: "카카오 계정에 연결", onSelect: connectKakao }] : []),
     { label: isHost ? "방 삭제" : "방 나가기", onSelect: leaveRoom, danger: true, disabled: busy },
   ];
 
@@ -562,6 +661,10 @@ export default function Room() {
           <MoreMenu items={menuItems} />
         </div>
       </header>
+
+      {canLinkKakao && !linkDismissed && !dirty && (
+        <KakaoLinkBanner returnTo={ROUTES.room(session.id)} onDismiss={dismissLink} />
+      )}
 
       {closed ? (
         <FinalCard
@@ -617,7 +720,7 @@ export default function Room() {
         session={session}
         isHost={isHost}
         busy={busy}
-        kickUser={kickUser}
+        onManage={setManaging}
         colors={colors}
       />
 
@@ -659,6 +762,21 @@ export default function Room() {
           busy={busy}
           onConfirm={handleFinalize}
           onClose={() => setShowFinalize(false)}
+        />
+      )}
+
+      {managing && (
+        <MemberSheet
+          name={managing}
+          onTransfer={() => {
+            setManaging(null);
+            transferHost(managing);
+          }}
+          onKick={() => {
+            setManaging(null);
+            kickUser(managing);
+          }}
+          onClose={() => setManaging(null)}
         />
       )}
 

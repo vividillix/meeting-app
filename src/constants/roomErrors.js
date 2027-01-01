@@ -15,6 +15,8 @@ export const ROOM_ERRORS = {
   KAKAO_MEMBER: "KAKAO_MEMBER",
   KAKAO_LOGIN_FAILED: "KAKAO_LOGIN_FAILED",
   KAKAO_NOT_CONFIGURED: "KAKAO_NOT_CONFIGURED",
+  HOST_ROOMS: "HOST_ROOMS",
+  WITHDRAW_FAILED: "WITHDRAW_FAILED",
 };
 
 export const ROOM_ERROR_MESSAGES = {
@@ -35,6 +37,8 @@ export const ROOM_ERROR_MESSAGES = {
   [ROOM_ERRORS.KAKAO_MEMBER]: "카카오로 들어간 참가자예요. 카카오로 로그인해 주세요",
   [ROOM_ERRORS.KAKAO_LOGIN_FAILED]: "카카오 로그인에 실패했어요. 다시 시도해 주세요",
   [ROOM_ERRORS.KAKAO_NOT_CONFIGURED]: "카카오 로그인이 아직 준비되지 않았어요",
+  [ROOM_ERRORS.HOST_ROOMS]: "방장인 방이 있어요. 먼저 방장을 넘기거나 방을 삭제해 주세요",
+  [ROOM_ERRORS.WITHDRAW_FAILED]: "탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요",
 };
 
 export function throwRoomError(code, message = ROOM_ERROR_MESSAGES[code]) {
