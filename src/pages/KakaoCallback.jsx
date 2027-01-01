@@ -16,7 +16,7 @@ export default function KakaoCallback() {
     startedRef.current = true;
 
     completeKakaoLogin(location.search)
-      .then((returnTo) => nav(returnTo, { replace: true }))
+      .then((returnTo) => nav(returnTo, { replace: true, state: { kakaoLoggedIn: true } }))
       .catch((err) => setError(err?.message || "카카오 로그인에 실패했어요. 다시 시도해 주세요"));
   }, [location.search, nav]);
 

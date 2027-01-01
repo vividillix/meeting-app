@@ -98,11 +98,15 @@ scripts/             예전 데이터 이전 스크립트
 4. 키 넣기 (`VITE_` 없이 — 서버에서만 씀, 클라이언트 시크릿은 절대 공유 금지)
    - `.env.local`: `KAKAO_REST_API_KEY=…`, `KAKAO_CLIENT_SECRET=…`
    - Vercel 환경변수에도 같은 이름으로 추가 → 다시 배포
-5. **보안 규칙 다시 게시** — `firestore.rules`에 `users/{uid}`(내 약속 목록, 본인만 읽기)가 추가됨
-6. `src/pages/Privacy.jsx`의 "문의" 칸에 연락처 적기
+5. **탈퇴용 Admin 키** — **[앱] → [플랫폼 키] → [Admin 키]** 복사 → `KAKAO_ADMIN_KEY`로 `.env.local`과 Vercel에 추가
+   (탈퇴 시 서버가 카카오 연결을 끊는 데 씀. 모든 권한이 있는 키라 절대 공유·커밋 금지)
+6. **보안 규칙 다시 게시** — `firestore.rules`에 `users/{uid}`(내 약속 목록, 본인만 읽기)가 추가됨
+7. `src/pages/Privacy.jsx`의 "문의" 칸에 연락처 적기
 
 > 로그인 처리: `api/auth/start`(카카오 로그인 화면으로 이동) → `/auth/kakao`(돌아오는 화면) → `api/auth/kakao`(카카오 확인 후 Firebase 로그인 토큰 발급, 계정 ID `kakao:<회원번호>`)
 > 로그인 전에 이 기기에서 들어가 있던 방은 같은 닉네임으로 카카오 계정에 자동 연결돼요.
+> 탈퇴(`api/auth/withdraw`): 방장인 방이 있으면 막음 → 카카오 연결 끊기 → 방과의 연결 해제 → 내 약속 목록·계정 삭제.
+> 방장 넘기기(`api/rooms/transfer`): 방장이 참가자 "관리" → "방장 넘기기".
 
 ## 방 자동 삭제 (Firestore TTL) — 1회 설정
 

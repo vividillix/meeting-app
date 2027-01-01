@@ -178,6 +178,21 @@ export function planKick({ room, uid, target }) {
   return planRemoveMember(room, target);
 }
 
+/** 방장이 다른 참가자에게 방장을 넘김. 넘긴 뒤 방장 기능(설정·확정·내보내기 등)은 새 방장만 가능 */
+export function planTransferHost({ room, uid, target }) {
+  const caller = assertHost(room, uid);
+
+  if (target === caller) {
+    throwRoomError(ROOM_ERRORS.VALIDATION, "이미 방장이에요");
+  }
+
+  if (!hasMember(room, target)) {
+    throwRoomError(ROOM_ERRORS.USER_NOT_FOUND);
+  }
+
+  return { hostId: target };
+}
+
 export function planLeave({ room, uid }) {
   const caller = resolveCaller(room, uid);
 

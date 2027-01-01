@@ -5,6 +5,8 @@ import HowToSheet from "../components/HowToSheet";
 import KakaoLoginButton from "../components/KakaoLoginButton";
 import { ROUTES } from "../constants/routes";
 import { useAuthUser } from "../features/auth/useAuthUser";
+import { withdrawAccount } from "../features/auth/kakaoLogin";
+import { getRoomErrorMessage } from "../constants/roomErrors";
 import { useRecentRooms } from "../features/room/useRecentRooms";
 import { logout } from "../lib/auth";
 import { isKakaoShareEnabled } from "../lib/kakao";
@@ -15,19 +17,20 @@ function AppMark() {
 }
 
 /** 카카오 로그인 상태 / 로그인 권유 */
-function AccountCard({ isKakao, onLogout }) {
+function AccountCard({ isKakao, onLogout, onWithdraw }) {
+  // reason: 로그인 상태는 "내 약속" 목록과 헷갈리지 않게 카드 없이 맨 아래 한 줄로
   if (isKakao) {
     return (
-      <div className="account-card">
-        <div className="account-card__row">
-          <span>
-            <b>카카오로 로그인됨</b> · 어느 기기에서든 내 약속이 보여요
-          </span>
-          <button type="button" className="pill-btn" onClick={onLogout}>
-            로그아웃
-          </button>
-        </div>
-      </div>
+      <p className="account-line">
+        카카오로 로그인됨 ·{" "}
+        <button type="button" className="text-link" onClick={onLogout}>
+          로그아웃
+        </button>{" "}
+        ·{" "}
+        <button type="button" className="text-link" onClick={onWithdraw}>
+          탈퇴
+        </button>
+      </p>
     );
   }
 
@@ -75,7 +78,7 @@ function RecentRooms({ loading, rooms, onOpen }) {
 
 export default function Home() {
   const nav = useNavigate();
-  const { toast } = useFeedback();
+  const { toast, confirm } = useFeedback();
   const { user, isKakao } = useAuthUser();
   const { loading, rooms } = useRecentRooms(user, isKakao);
   const [input, setInput] = useState("");
@@ -125,13 +128,6 @@ export default function Home() {
           </span>
         </div>
         <RecentRooms loading={loading} rooms={rooms} onOpen={(id) => nav(ROUTES.join(id))} />
-        <AccountCard
-          isKakao={isKakao}
-          onLogout={async () => {
-            await logout();
-            toast("로그아웃했어요");
-          }}
-        />
       </section>
 
       <section className="card home-join">
@@ -156,6 +152,32 @@ export default function Home() {
           </button>
         </div>
       </section>
+
+      <AccountCard
+        isKakao={isKakao}
+        onLogout={async () => {
+          await logout();
+          toast("로그아웃했어요");
+        }}
+        onWithdraw={async () => {
+          const ok = await confirm({
+            title: "탈퇴할까요?",
+            message:
+              "카카오 연결이 끊기고, 카카오 계정에 저장된 내 약속 목록이 지워져요. 방에 남긴 닉네임과 투표는 그 방이 자동 삭제될 때 함께 지워져요. 지금 바로 빼고 싶은 방은 먼저 '방 나가기'를 해 주세요.",
+            confirmText: "탈퇴",
+            danger: true,
+          });
+          if (!ok) return;
+          try {
+            await withdrawAccount();
+            toast("탈퇴했어요. 그동안 이용해 주셔서 고마워요");
+          } catch (error) {
+            toast(getRoomErrorMessage(error, "탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요"), {
+              type: "error",
+            });
+          }
+        }}
+      />
 
       <footer className="home-footer">
         <Link to={ROUTES.PRIVACY}>개인정보 처리방침</Link>

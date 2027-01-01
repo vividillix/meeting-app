@@ -3,7 +3,7 @@
 // 2) 카카오가 /auth/kakao?code=…&state=… 로 돌려보냄 → completeKakaoLogin이 state를 확인하고 서버에 code 전달
 // 3) 서버가 준 토큰으로 Firebase 로그인 → 원래 보던 화면으로
 import { callApi } from "../../lib/api";
-import { signInWithKakaoToken } from "../../lib/auth";
+import { logout, signInWithKakaoToken } from "../../lib/auth";
 import { loadRecentRooms } from "../../utils/recentRooms";
 
 const PENDING_KEY = "meeting-app:kakao-login";
@@ -86,4 +86,18 @@ export function savedKakaoNickname() {
   } catch {
     return "";
   }
+}
+
+/**
+ * 탈퇴: 서버가 카카오 연결 끊기·내 약속 목록·계정을 지운 뒤, 이 브라우저는 익명 상태로 돌아감.
+ * 방장인 방이 있으면 서버가 HOST_ROOMS 에러로 막음 (메시지에 방 이름이 들어 있음)
+ */
+export async function withdrawAccount() {
+  await callApi("auth/withdraw", {});
+  try {
+    storage()?.removeItem(NICKNAME_KEY);
+  } catch {
+    // 지우지 못해도 다음 로그인 때 덮어씀
+  }
+  await logout();
 }

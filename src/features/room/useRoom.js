@@ -181,6 +181,30 @@ export function useRoom() {
     }
   };
 
+  // 방장 넘기기: 넘기면 방 설정·날짜 확정·내보내기는 새 방장만 가능
+  const transferHost = async (target) => {
+    if (!isHost || busy) return;
+
+    const ok = await confirm({
+      title: `${target} 님에게 방장을 넘길까요?`,
+      message: "넘기면 방 설정·날짜 확정·내보내기는 새 방장만 할 수 있어요.",
+      confirmText: "넘기기",
+    });
+    if (!ok) return;
+
+    setBusy(true);
+    try {
+      await roomService.transferHost({ roomId, target });
+      toast(`${target} 님이 이제 방장이에요`);
+    } catch (error) {
+      toast(getRoomErrorMessage(error, "방장을 넘기지 못했어요. 다시 시도해 주세요"), {
+        type: "error",
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const leaveRoom = async () => {
     if (busy) return;
 
@@ -362,6 +386,7 @@ export function useRoom() {
     setSelection,
     submitVote,
     kickUser,
+    transferHost,
     leaveRoom,
     shareLink,
     shareKakao,

@@ -6,15 +6,23 @@ import { ROOM_ERRORS, throwRoomError } from "../../src/constants/roomErrors.js";
 const AUTHORIZE_URL = "https://kauth.kakao.com/oauth/authorize";
 const TOKEN_URL = "https://kauth.kakao.com/oauth/token";
 const USER_URL = "https://kapi.kakao.com/v2/user/me";
+const UNLINK_URL = "https://kapi.kakao.com/v1/user/unlink";
+// 이미 연결이 끊긴 사용자 (카카오톡 설정에서 직접 끊은 경우 등)
+const NOT_REGISTERED_USER = -101;
 
 export const KAKAO_CALLBACK_PATH = "/auth/kakao";
 // 브라우저가 만든 무작위 값 (로그인 요청을 보낸 화면과 돌아온 화면이 같은지 확인용)
 const STATE_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
 
+// reason: 환경변수에 붙여 넣을 때 앞뒤 공백·줄바꿈·따옴표가 섞이면 카카오가 KOE010으로 거절함
+function cleanEnv(value) {
+  return String(value || "").trim().replace(/^["']|["']$/g, "");
+}
+
 export function kakaoConfig() {
-  const restKey = process.env.KAKAO_REST_API_KEY;
+  const restKey = cleanEnv(process.env.KAKAO_REST_API_KEY);
   if (!restKey) throwRoomError(ROOM_ERRORS.KAKAO_NOT_CONFIGURED);
-  return { restKey, clientSecret: process.env.KAKAO_CLIENT_SECRET || "" };
+  return { restKey, clientSecret: cleanEnv(process.env.KAKAO_CLIENT_SECRET) };
 }
 
 /**
@@ -43,6 +51,31 @@ export function authorizeUrl({ restKey, redirectUri, state }) {
     state,
   });
   return `${AUTHORIZE_URL}?${params}`;
+}
+
+/** 탈퇴용: 서버의 Admin 키로 카카오 연결 끊기. 키가 없으면 KAKAO_NOT_CONFIGURED */
+export function kakaoAdminKey() {
+  const adminKey = cleanEnv(process.env.KAKAO_ADMIN_KEY);
+  if (!adminKey) throwRoomError(ROOM_ERRORS.KAKAO_NOT_CONFIGURED);
+  return adminKey;
+}
+
+export async function unlinkKakaoUser({ kakaoId, adminKey, fetchImpl = fetch }) {
+  const res = await fetchImpl(UNLINK_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `KakaoAK ${adminKey}`,
+      "Content-Type": "application/x-www-form-urlencoded;charset=utf-8",
+    },
+    body: new URLSearchParams({ target_id_type: "user_id", target_id: String(kakaoId) }).toString(),
+  });
+  if (res.ok) return;
+
+  const body = await res.json().catch(() => ({}));
+  if (body.code === NOT_REGISTERED_USER) return;
+
+  console.error("[kakao] unlink failed", res.status, body.code, body.msg);
+  throwRoomError(ROOM_ERRORS.WITHDRAW_FAILED);
 }
 
 /** 카카오 사용자 정보 응답 → { kakaoId, nickname } */

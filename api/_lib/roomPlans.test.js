@@ -19,6 +19,7 @@ import {
   planLogin,
   planOpenNextRound,
   planReopen,
+  planTransferHost,
   planUpdateRoom,
 } from "./roomPlans.js";
 
@@ -325,5 +326,17 @@ describe("카카오 참가자", () => {
     expect(kakaoUidsOf(r)).toEqual(["kakao:1", "kakao:2"]);
     expect(kakaoUidsOf(r, "a.b")).toEqual(["kakao:2"]);
     expect(kakaoUidsOf(r, "nobody")).toEqual([]);
+  });
+});
+
+describe("planTransferHost", () => {
+  it("방장이 다른 참가자에게 방장을 넘김", () => {
+    expect(planTransferHost({ room: room(), uid: "uHost", target: "a.b" })).toEqual({ hostId: "a.b" });
+  });
+
+  it("방장만, 참가자에게만, 자기 자신에게는 안 됨", () => {
+    expectCode(() => planTransferHost({ room: room(), uid: "uAb1", target: "host" }), ROOM_ERRORS.NOT_HOST);
+    expectCode(() => planTransferHost({ room: room(), uid: "uHost", target: "nobody" }), ROOM_ERRORS.USER_NOT_FOUND);
+    expectCode(() => planTransferHost({ room: room(), uid: "uHost", target: "host" }), ROOM_ERRORS.VALIDATION);
   });
 });

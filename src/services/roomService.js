@@ -102,6 +102,11 @@ export async function kickParticipant({ roomId, target }) {
   await callApi("rooms/kick", { roomId, target });
 }
 
+/** 방장 넘기기 (방장만) */
+export async function transferHost({ roomId, target }) {
+  await callApi("rooms/transfer", { roomId, target });
+}
+
 /**
  * 기간을 바꾸면 지워질 투표 미리보기 (확인창용)
  * 반환: { removedCount, affected: [닉네임] }
